@@ -5,8 +5,34 @@ const itemsLeft = document.getElementById('items-left');
 const clearCompletedBtn = document.getElementById('clear-completed');
 const filterButtons = document.querySelectorAll('.filter-btn');
 
+const TODO_STORAGE_KEY = 'todos';
+
 let todos = [];
 let currentFilter = 'all';
+
+function saveTodos() {
+  localStorage.setItem(TODO_STORAGE_KEY, JSON.stringify(todos));
+}
+
+function loadTodos() {
+  const storedTodos = localStorage.getItem(TODO_STORAGE_KEY);
+  if (!storedTodos) return;
+
+  try {
+    const parsedTodos = JSON.parse(storedTodos);
+    if (Array.isArray(parsedTodos)) {
+      todos = parsedTodos.filter(
+        (todo) =>
+          todo &&
+          typeof todo.id === 'string' &&
+          typeof todo.text === 'string' &&
+          typeof todo.completed === 'boolean',
+      );
+    }
+  } catch {
+    todos = [];
+  }
+}
 
 function updateItemsLeft() {
   const activeCount = todos.filter((todo) => !todo.completed).length;
@@ -34,6 +60,7 @@ function renderTodos() {
     checkbox.checked = todo.completed;
     checkbox.addEventListener('change', () => {
       todo.completed = checkbox.checked;
+      saveTodos();
       renderTodos();
     });
 
@@ -49,6 +76,7 @@ function renderTodos() {
     closeBtn.textContent = 'Close';
     closeBtn.addEventListener('click', () => {
       todos = todos.filter((item) => item.id !== todo.id);
+      saveTodos();
       renderTodos();
     });
 
@@ -71,6 +99,7 @@ todoForm.addEventListener('submit', (event) => {
     completed: false,
   });
 
+  saveTodos();
   todoInput.value = '';
   todoInput.focus();
   renderTodos();
@@ -87,7 +116,9 @@ filterButtons.forEach((button) => {
 
 clearCompletedBtn.addEventListener('click', () => {
   todos = todos.filter((todo) => !todo.completed);
+  saveTodos();
   renderTodos();
 });
 
+loadTodos();
 renderTodos();
